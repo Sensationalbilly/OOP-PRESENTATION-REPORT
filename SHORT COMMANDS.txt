@@ -1,0 +1,368 @@
+Microsoft Windows [Version 10.0.17134.1304]
+(c) 2018 Microsoft Corporation. All rights reserved.
+
+C:\Users\USER>py --version
+Python 3.13.5
+
+C:\Users\USER>cd C:\Users\USER\Desktop\SmartLibrary\src
+
+C:\Users\USER\Desktop\SmartLibrary\src>python -m venv .venv
+'python' is not recognized as an internal or external command,
+operable program or batch file.
+
+C:\Users\USER\Desktop\SmartLibrary\src>py -m venv .venv
+
+C:\Users\USER\Desktop\SmartLibrary\src>.venv\Scripts\activate
+
+(.venv) C:\Users\USER\Desktop\SmartLibrary\src>python --version
+Python 3.13.5
+
+(.venv) C:\Users\USER\Desktop\SmartLibrary\src>pip install psycopg2-binary
+Collecting psycopg2-binary
+  Using cached psycopg2_binary-2.9.11-cp313-cp313-win_amd64.whl.metadata (5.1 kB)
+Using cached psycopg2_binary-2.9.11-cp313-cp313-win_amd64.whl (2.7 MB)
+Installing collected packages: psycopg2-binary
+Successfully installed psycopg2-binary-2.9.11
+
+[notice] A new release of pip is available: 25.1.1 -> 25.3
+[notice] To update, run: python.exe -m pip install --upgrade pip
+
+(.venv) C:\Users\USER\Desktop\SmartLibrary\src>
+
+
+
+
+
+
+
+
+
+
+
+PSQL SHELL
+
+Microsoft Windows [Version 10.0.17134.1304]
+(c) 2018 Microsoft Corporation. All rights reserved.
+
+C:\Users\USER>"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U smartuser -d smartlibrary
+Password for user smartuser:
+psql (18.0)
+WARNING: Console code page (437) differs from Windows code page (1252)
+         8-bit characters might not work correctly. See psql reference
+         page "Notes for Windows users" for details.
+Type "help" for help.
+
+smartlibrary=> \dt smartlibrary_schema.*
+                    List of tables
+       Schema        |    Name    | Type  |   Owner
+---------------------+------------+-------+-----------
+ smartlibrary_schema | authors    | table | smartuser
+ smartlibrary_schema | book_clubs | table | smartuser
+ smartlibrary_schema | books      | table | smartuser
+ smartlibrary_schema | loans      | table | smartuser
+ smartlibrary_schema | members    | table | smartuser
+ smartlibrary_schema | users      | table | smartuser
+(6 rows)
+
+
+smartlibrary=> INSERT INTO smartlibrary_schema.users (username, password, role)
+smartlibrary-> VALUES ('admin', 'admin123', 'Librarian');
+INSERT 0 1
+smartlibrary=>
+smartlibrary=> INSERT INTO smartlibrary_schema.users (username, password, role)
+smartlibrary-> VALUES ('member1', 'pass123', 'Member');
+ERROR:  duplicate key value violates unique constraint "users_username_key"
+DETAIL:  Key (username)=(member1) already exists.
+smartlibrary=> SELECT * FROM smartlibrary_schema.users;
+ user_id |  username  |   password    |   role
+---------+------------+---------------+-----------
+       1 | librarian1 | librarianpass | Librarian
+       2 | member1    | memberpass1   | Member
+       3 | member2    | memberpass2   | Member
+       4 | Billy_Loco | password123   | Member
+       5 | Baryy123   | defaultpass   | Member
+       6 | admin      | admin123      | Librarian
+(6 rows)
+
+
+smartlibrary=> ALTER TABLE smartlibrary_schema.book_clubs
+smartlibrary-> ADD COLUMN members_count INTEGER DEFAULT 0;
+ALTER TABLE
+smartlibrary=> columns = ("ID", "Club Name", "Description")
+smartlibrary-> SELECT member_id, name, email, phone, membership_date
+smartlibrary-> FROM smartlibrary_schema.members;
+ERROR:  syntax error at or near "columns"
+LINE 1: columns = ("ID", "Club Name", "Description")
+        ^
+smartlibrary=> SELECT member_id, name, email, phone, membership_date
+smartlibrary-> FROM smartlibrary_schema.members;
+ERROR:  column "name" does not exist
+LINE 1: SELECT member_id, name, email, phone, membership_date
+                          ^
+smartlibrary=> \d smartlibrary_schema.members
+                                            Table "smartlibrary_schema.members"
+  Column   |          Type          | Collation | Nullable |                            Default                         
+-----------+------------------------+-----------+----------+----------------------------------------------------------------
+ member_id | integer                |           | not null | nextval('smartlibrary_schema.members_member_id_seq'::regclass)
+ user_id   | integer                |           | not null |
+ full_name | character varying(100) |           | not null |
+ email     | character varying(100) |           | not null |
+ phone     | character varying(20)  |           |          |
+Indexes:
+    "members_pkey" PRIMARY KEY, btree (member_id)
+    "members_email_key" UNIQUE CONSTRAINT, btree (email)
+    "members_user_id_key" UNIQUE CONSTRAINT, btree (user_id)
+Foreign-key constraints:
+    "members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES smartlibrary_schema.users(user_id) ON DELETE CASCADE
+Referenced by:
+    TABLE "smartlibrary_schema.loans" CONSTRAINT "loans_member_id_fkey" FOREIGN KEY (member_id) REFERENCES smartlibrary_schema.members(member_id) ON DELETE CASCADE
+
+
+smartlibrary=> columns = ("ID", "Full Name", "Email", "Phone", "Membership Date")
+smartlibrary->
+smartlibrary-> cur.execute("""
+smartlibrary">     SELECT member_id, full_name, email, phone, membership_date
+smartlibrary">     FROM smartlibrary_schema.members
+smartlibrary"> """)
+smartlibrary-> INSERT INTO smartlibrary_schema.members (full_name, email, phone, membership_date)
+smartlibrary-> VALUES ('John Doe', 'john@example.com', '1234567890', CURRENT_DATE);
+ERROR:  syntax error at or near "columns"
+LINE 1: columns = ("ID", "Full Name", "Email", "Phone", "Membership ...
+        ^
+smartlibrary=> INSERT INTO smartlibrary_schema.members (full_name, email, phone, membership_date)
+smartlibrary-> VALUES ('John Doe', 'john@example.com', '1234567890', CURRENT_DATE);
+ERROR:  column "membership_date" of relation "members" does not exist
+LINE 1: ...tlibrary_schema.members (full_name, email, phone, membership...
+                                                             ^
+smartlibrary=> SELECT member_id, full_name, email, phone, membership_date
+smartlibrary-> FROM smartlibrary_schema.members;
+ERROR:  column "membership_date" does not exist
+LINE 1: SELECT member_id, full_name, email, phone, membership_date
+                                                   ^
+smartlibrary=> ALTER TABLE smartlibrary_schema.members
+smartlibrary-> ADD COLUMN membership_date DATE DEFAULT CURRENT_DATE;
+ALTER TABLE
+smartlibrary=> INSERT INTO smartlibrary_schema.members (full_name, email, phone)
+smartlibrary-> VALUES ('John Doe', 'john@example.com', '1234567890');
+ERROR:  null value in column "user_id" of relation "members" violates not-null constraint
+DETAIL:  Failing row contains (6, null, John Doe, john@example.com, 1234567890, 2025-11-16).
+smartlibrary=> INSERT INTO smartlibrary_schema.members (full_name, email, phone, membership_date)
+smartlibrary-> VALUES ('John Doe', 'john@example.com', '1234567890', CURRENT_DATE);
+ERROR:  null value in column "user_id" of relation "members" violates not-null constraint
+DETAIL:  Failing row contains (7, null, John Doe, john@example.com, 1234567890, 2025-11-16).
+smartlibrary=> SELECT member_id, full_name, email, phone, membership_date
+smartlibrary-> FROM smartlibrary_schema.members;
+ member_id |   full_name   |         email          |   phone    | membership_date
+-----------+---------------+------------------------+------------+-----------------
+         1 | John Doe      | john.doe@example.com   | 1234567890 | 2025-11-16
+         2 | Jane Smith    | jane.smith@example.com | 0987654321 | 2025-11-16
+         5 | Mohamed Barry | Baryy123@gmail.com     | 32241      | 2025-11-16
+(3 rows)
+
+
+smartlibrary=> INSERT INTO smartlibrary_schema.users (username, password, role) VALUES
+smartlibrary-> ('admin', 'admin123', 'Librarian'),
+smartlibrary-> ('michael', 'pass001', 'Member'),
+smartlibrary-> ('sara', 'pass002', 'Member'),
+smartlibrary-> ('david', 'pass003', 'Member'),
+smartlibrary-> ('emily', 'pass004', 'Member'),
+smartlibrary-> ('johnny', 'pass005', 'Member'),
+smartlibrary-> ('patrick', 'pass006', 'Member'),
+smartlibrary-> ('francis', 'pass007', 'Member'),
+smartlibrary-> ('julia', 'pass008', 'Member'),
+smartlibrary-> ('mohamed', 'pass009', 'Member'),
+smartlibrary-> ('amina', 'pass010', 'Member'),
+smartlibrary-> ('kadi', 'pass011', 'Member'),
+smartlibrary-> ('brenda', 'pass012', 'Member'),
+smartlibrary-> ('victor', 'pass013', 'Member'),
+smartlibrary-> ('samuel', 'pass014', 'Member');
+ERROR:  duplicate key value violates unique constraint "users_username_key"
+DETAIL:  Key (username)=(admin) already exists.
+smartlibrary=> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone) VALUES
+smartlibrary-> (2, 'Michael Brown', 'michael@gmail.com', '074111111'),
+smartlibrary-> (3, 'Sara Johnson', 'sara@gmail.com', '074222222'),
+smartlibrary-> (4, 'David Smith', 'david@gmail.com', '074333333'),
+smartlibrary-> (5, 'Emily Davis', 'emily@gmail.com', '074444444'),
+smartlibrary-> (6, 'Johnny Baker', 'johnny@gmail.com', '074555555'),
+smartlibrary-> (7, 'Patrick Cole', 'patrick@gmail.com', '074666666'),
+smartlibrary-> (8, 'Francis Joe', 'francis@gmail.com', '074777777'),
+smartlibrary-> (9, 'Julia West', 'julia@gmail.com', '074888888'),
+smartlibrary-> (10, 'Mohamed Barry', 'mohamed@gmail.com', '074999999'),
+smartlibrary-> (11, 'Amina Sesay', 'amina@gmail.com', '074101010'),
+smartlibrary-> (12, 'Kadiatu Kamara', 'kadi@gmail.com', '074121212'),
+smartlibrary-> (13, 'Brenda Conteh', 'brenda@gmail.com', '074131313'),
+smartlibrary-> (14, 'Victor Mansaray', 'victor@gmail.com', '074141414'),
+smartlibrary-> (15, 'Samuel Koroma', 'samuel@gmail.com', '074151515'),
+smartlibrary-> (1, 'Admin Account', 'admin@library.com', '074161616');
+ERROR:  duplicate key value violates unique constraint "members_user_id_key"
+DETAIL:  Key (user_id)=(2) already exists.
+smartlibrary=> INSERT INTO smartlibrary_schema.loans (member_id, book_id, loan_date, return_date, status) VALUES
+smartlibrary-> (2, 1, CURRENT_DATE - 20, CURRENT_DATE - 10, 'Returned'),
+smartlibrary-> (3, 4, CURRENT_DATE - 15, NULL, 'Borrowed'),
+smartlibrary-> (4, 6, CURRENT_DATE - 5, NULL, 'Borrowed'),
+smartlibrary-> (5, 2, CURRENT_DATE - 12, CURRENT_DATE - 2, 'Returned'),
+smartlibrary-> (6, 3, CURRENT_DATE - 8, NULL, 'Borrowed'),
+smartlibrary-> (7, 7, CURRENT_DATE - 1, NULL, 'Borrowed'),
+smartlibrary-> (8, 5, CURRENT_DATE - 30, CURRENT_DATE - 20, 'Returned'),
+smartlibrary-> (9, 9, CURRENT_DATE - 3, NULL, 'Borrowed'),
+smartlibrary-> (10, 10, CURRENT_DATE - 11, NULL, 'Borrowed'),
+smartlibrary-> (11, 11, CURRENT_DATE - 18, CURRENT_DATE - 5, 'Returned'),
+smartlibrary-> (12, 12, CURRENT_DATE - 6, NULL, 'Borrowed'),
+smartlibrary-> (13, 13, CURRENT_DATE - 9, NULL, 'Borrowed'),
+smartlibrary-> (14, 14, CURRENT_DATE - 4, NULL, 'Borrowed'),
+smartlibrary-> (15, 15, CURRENT_DATE - 2, NULL, 'Borrowed'),
+smartlibrary-> (2, 8, CURRENT_DATE - 25, CURRENT_DATE - 12, 'Returned');
+ERROR:  column "loan_date" of relation "loans" does not exist
+LINE 1: ...TO smartlibrary_schema.loans (member_id, book_id, loan_date,...
+                                                             ^
+smartlibrary=> INSERT INTO smartlibrary_schema.users (username, password, role) VALUES
+smartlibrary-> ('michael', 'pass001', 'Member'),
+smartlibrary-> ('sara', 'pass002', 'Member'),
+smartlibrary-> ('david', 'pass003', 'Member'),
+smartlibrary-> ('emily', 'pass004', 'Member'),
+smartlibrary-> ('johnny', 'pass005', 'Member'),
+smartlibrary-> ('patrick', 'pass006', 'Member'),
+smartlibrary-> ('francis', 'pass007', 'Member'),
+smartlibrary-> ('julia', 'pass008', 'Member'),
+smartlibrary-> ('mohamed', 'pass009', 'Member'),
+smartlibrary-> ('amina', 'pass010', 'Member'),
+smartlibrary-> ('kadi', 'pass011', 'Member'),
+smartlibrary-> ('brenda', 'pass012', 'Member'),
+smartlibrary-> ('victor', 'pass013', 'Member'),
+smartlibrary-> ('samuel', 'pass014', 'Member');
+INSERT 0 14
+smartlibrary=> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone) VALUES
+smartlibrary-> (6, 'Johnny Baker', 'johnny@gmail.com', '074555555'),
+smartlibrary-> (7, 'Patrick Cole', 'patrick@gmail.com', '074666666'),
+smartlibrary-> (8, 'Francis Joe', 'francis@gmail.com', '074777777'),
+smartlibrary-> (9, 'Julia West', 'julia@gmail.com', '074888888'),
+smartlibrary-> (10, 'Mohamed Barry', 'mohamed@gmail.com', '074999999'),
+smartlibrary-> (11, 'Amina Sesay', 'amina@gmail.com', '074101010'),
+smartlibrary-> (12, 'Kadiatu Kamara', 'kadi@gmail.com', '074121212'),
+smartlibrary-> (13, 'Brenda Conteh', 'brenda@gmail.com', '074131313'),
+smartlibrary-> (14, 'Victor Mansaray', 'victor@gmail.com', '074141414'),
+smartlibrary-> (15, 'Samuel Koroma', 'samuel@gmail.com', '074151515');
+ERROR:  insert or update on table "members" violates foreign key constraint "members_user_id_fkey"
+DETAIL:  Key (user_id)=(7) is not present in table "users".
+smartlibrary=> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone) VALUES
+smartlibrary-> (6, 'Johnny Baker', 'johnny@gmail.com', '074555555'),
+smartlibrary-> (7, 'Patrick Cole', 'patrick@gmail.com', '074666666'),
+smartlibrary-> (8, 'Francis Joe', 'francis@gmail.com', '074777777'),
+smartlibrary-> (9, 'Julia West', 'julia@gmail.com', '074888888'),
+smartlibrary-> (10, 'Mohamed Barry', 'mohamed@gmail.com', '074999999'),
+smartlibrary-> (11, 'Amina Sesay', 'amina@gmail.com', '074101010'),
+smartlibrary-> (12, 'Kadiatu Kamara', 'kadi@gmail.com', '074121212'),
+smartlibrary-> (13, 'Brenda Conteh', 'brenda@gmail.com', '074131313'),
+smartlibrary-> (14, 'Victor Mansaray', 'victor@gmail.com', '074141414'),
+smartlibrary-> (15, 'Samuel Koroma', 'samuel@gmail.com', '074151515');
+ERROR:  insert or update on table "members" violates foreign key constraint "members_user_id_fkey"
+DETAIL:  Key (user_id)=(7) is not present in table "users".
+smartlibrary=> SELECT * FROM smartlibrary_schema.members;
+ member_id | user_id |   full_name   |         email          |   phone    | membership_date
+-----------+---------+---------------+------------------------+------------+-----------------
+         1 |       2 | John Doe      | john.doe@example.com   | 1234567890 | 2025-11-16
+         2 |       3 | Jane Smith    | jane.smith@example.com | 0987654321 | 2025-11-16
+         5 |       5 | Mohamed Barry | Baryy123@gmail.com     | 32241      | 2025-11-16
+         8 |       1 | Mohamed Billy | 124@gmail.com          | 080050047  | 2025-11-16
+(4 rows)
+
+
+smartlibrary=> SELECT role FROM smartlibrary_schema.users
+smartlibrary-> WHERE username = %s AND password = %s
+smartlibrary-> python login_screen.py
+smartlibrary-> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone)
+smartlibrary-> VALUES
+smartlibrary-> (6, 'Hassan Kargbo', 'hassan.k@gmail.com', '074600000'),
+smartlibrary-> (7, 'Fatmata Mansaray', 'fatmata.m@gmail.com', '074700000'),
+smartlibrary-> (8, 'Issa Kamara', 'issa.kamara@gmail.com', '074800000'),
+smartlibrary-> (9, 'Kumba Sesay', 'kumba.sesay@gmail.com', '074900000'),
+smartlibrary-> (10, 'Adama Conteh', 'adama.c@gmail.com', '074100100'),
+smartlibrary-> (11, 'Mariama Koroma', 'mariama.k@gmail.com', '074100200'),
+smartlibrary-> (12, 'Kabineh Bangura', 'kabineh.b@gmail.com', '074100300'),
+smartlibrary-> (13, 'Sia Turay', 'sia.turay@gmail.com', '074100400'),
+smartlibrary-> (14, 'Alpha Jalloh', 'alpha.j@gmail.com', '074100500'),
+smartlibrary-> (15, 'Zainab Bah', 'zainab.bah@gmail.com', '074100600');
+ERROR:  syntax error at or near "%"
+LINE 2: WHERE username = %s AND password = %s
+                         ^
+smartlibrary=> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone)
+smartlibrary-> VALUES
+smartlibrary-> (6, 'Hassan Kargbo', 'hassan.k@gmail.com', '074600000'),
+smartlibrary-> (7, 'Fatmata Mansaray', 'fatmata.m@gmail.com', '074700000'),
+smartlibrary-> (8, 'Issa Kamara', 'issa.kamara@gmail.com', '074800000'),
+smartlibrary-> (9, 'Kumba Sesay', 'kumba.sesay@gmail.com', '074900000'),
+smartlibrary-> (10, 'Adama Conteh', 'adama.c@gmail.com', '074100100'),
+smartlibrary-> (11, 'Mariama Koroma', 'mariama.k@gmail.com', '074100200'),
+smartlibrary-> (12, 'Kabineh Bangura', 'kabineh.b@gmail.com', '074100300'),
+smartlibrary-> (13, 'Sia Turay', 'sia.turay@gmail.com', '074100400'),
+smartlibrary-> (14, 'Alpha Jalloh', 'alpha.j@gmail.com', '074100500'),
+smartlibrary-> (15, 'Zainab Bah', 'zainab.bah@gmail.com', '074100600');
+ERROR:  insert or update on table "members" violates foreign key constraint "members_user_id_fkey"
+DETAIL:  Key (user_id)=(7) is not present in table "users".
+smartlibrary=> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone)
+smartlibrary-> VALUES
+smartlibrary-> (6, 'Hassan Kargbo', 'hassan.k@gmail.com', '074600000'),
+smartlibrary-> (7, 'Fatmata Mansaray', 'fatmata.m@gmail.com', '074700000'),
+smartlibrary-> (8, 'Issa Kamara', 'issa.kamara@gmail.com', '074800000'),
+smartlibrary-> (9, 'Kumba Sesay', 'kumba.sesay@gmail.com', '074900000'),
+smartlibrary-> (10, 'Adama Conteh', 'adama.c@gmail.com', '074100100'),
+smartlibrary-> (11, 'Mariama Koroma', 'mariama.k@gmail.com', '074100200'),
+smartlibrary-> (12, 'Kabineh Bangura', 'kabineh.b@gmail.com', '074100300'),
+smartlibrary-> (13, 'Sia Turay', 'sia.turay@gmail.com', '074100400'),
+smartlibrary-> (14, 'Alpha Jalloh', 'alpha.j@gmail.com', '074100500'),
+smartlibrary-> (15, 'Zainab Bah', 'zainab.bah@gmail.com', '074100600');
+ERROR:  insert or update on table "members" violates foreign key constraint "members_user_id_fkey"
+DETAIL:  Key (user_id)=(7) is not present in table "users".
+smartlibrary=> member_id | integer | not null | nextval('members_member_id_seq')
+smartlibrary-> INSERT INTO smartlibrary_schema.members (user_id, full_name, email, phone)
+smartlibrary-> VALUES (16, 'Test Example', 'test@example.com', '074111111');
+ERROR:  syntax error at or near "member_id"
+LINE 1: member_id | integer | not null | nextval('members_member_id_...
+        ^
+smartlibrary=> \q
+
+C:\Users\USER>SELECT * FROM smartlibrary_schema.members;
+'SELECT' is not recognized as an internal or external command,
+operable program or batch file.
+
+C:\Users\USER>C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U smartuser -d smartlibrary
+'C:\Program' is not recognized as an internal or external command,
+operable program or batch file.
+
+C:\Users\USER>"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U smartuser -d smartlibrary
+Password for user smartuser:
+psql (18.0)
+WARNING: Console code page (437) differs from Windows code page (1252)
+         8-bit characters might not work correctly. See psql reference
+         page "Notes for Windows users" for details.
+Type "help" for help.
+
+smartlibrary=> SELECT * FROM smartlibrary_schema.members;
+ member_id | user_id |   full_name   |         email          |   phone    | membership_date
+-----------+---------+---------------+------------------------+------------+-----------------
+         1 |       2 | John Doe      | john.doe@example.com   | 1234567890 | 2025-11-16
+         2 |       3 | Jane Smith    | jane.smith@example.com | 0987654321 | 2025-11-16
+         5 |       5 | Mohamed Barry | Baryy123@gmail.com     | 32241      | 2025-11-16
+         8 |       1 | Mohamed Billy | 124@gmail.com          | 080050047  | 2025-11-16
+(4 rows)
+
+
+smartlibrary=> SELECT * FROM smartlibrary_schema.members;
+ member_id | user_id |    full_name     |         email          |   phone    | membership_date
+-----------+---------+------------------+------------------------+------------+-----------------
+         1 |       2 | John Doe         | john.doe@example.com   | 1234567890 | 2025-11-16
+         2 |       3 | Jane Smith       | jane.smith@example.com | 0987654321 | 2025-11-16
+        60 |       4 | Joshau Manasaray | Mansaray@gmail.com     | 072345678  | 2025-11-17
+         5 |       5 | Mohamed Barry    | Baryy123@gmail.com     | 32241      | 2025-11-16
+         8 |       1 | Mohamed Billy    | 124@gmail.com          | 080050047  | 2025-11-16
+(5 rows)
+
+
+smartlibrary=>
+
+
+
+
+
+
+
